@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Idriç • Automotive ECU review</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1217;--card:#161f28;--ink:#f0f3f4;--sub:#b2c3cf;--rule:#334452;--water:#7be2c3;--warm:#ffcb82;--link:#91cbff;--mono:ui-monospace,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 system-ui,sans-serif;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+main{max-width:830px;margin:auto;padding:32px 24px 56px}
+header{padding-bottom:18px}header p{font-size:1.1rem;max-width:66ch}
+.mast,.sup{font:600 .78rem/1.5 var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--water)}
+.mast{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--rule);padding:0 0 14px;margin-bottom:26px}
+h1,h2,h3{line-height:1.18;margin:0 0 .55em;letter-spacing:-.028em;text-wrap:balance}
+h1{font-size:clamp(2rem,6vw,3.4rem);font-weight:670}
+h2{font-size:clamp(1.38rem,4vw,1.9rem);font-weight:640}
+h3{font-size:1.12rem;letter-spacing:0;margin-top:1.4em}
+section{border-top:1px solid var(--rule);padding:26px 0 29px}p{margin:.6em 0 1em}section>:last-child,header>:last-child{margin-bottom:0}
+.sup{margin-bottom:9px}a{color:var(--link);text-underline-offset:3px;text-decoration-thickness:1px;overflow-wrap:anywhere}b,strong{font-weight:660}em{color:var(--warm);font-style:normal}
+code,pre,output{font-family:var(--mono);font-size:.92em}code{overflow-wrap:anywhere;color:var(--water)}
+pre{padding:14px 16px;background:var(--bg);border:1px solid var(--rule);border-radius:6px;overflow:auto;line-height:1.52;white-space:pre;tab-size:3}
+.note,details,footer{font-size:.92rem;color:var(--sub)}.note{margin-top:12px}
+.box{background:var(--card);padding:18px 20px;border:1px solid var(--rule);border-radius:10px;margin:20px 0}
+table{width:100%;border-collapse:collapse;font-size:.95rem;line-height:1.38;margin:17px 0;text-align:left}
+th{font-size:.85rem;color:var(--sub);font-weight:560}
+td,th{padding:11px 8px;vertical-align:top;border-bottom:1px solid var(--rule)}td:first-child,th:first-child{padding-left:0}td:last-child,th:last-child{padding-right:0}table.nums td:not(:first-child),table.nums th:not(:first-child){text-align:right}
+table.nums td:last-child{color:var(--water);font-weight:640}
+details{border-left:2px solid var(--rule);padding-left:14px;margin:16px 0}summary{cursor:pointer;color:var(--link);font-weight:560}
+details pre{font-size:.82rem}p.hash{overflow-wrap:anywhere;font: .8rem/1.5 var(--mono)}
+.controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap}input[type=range]{accent-color:var(--water);flex:1;min-width:100px;height:30px}button{background:var(--bg);color:var(--ink);border:1px solid #556976;border-radius:6px;font:inherit;font-size:.93rem;cursor:pointer;padding:10px 12px}button:hover{border-color:var(--water)}button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--warm)}
+.bits{display:grid;grid-template-columns:repeat(32,1fr);gap:3px;margin:6px 0}
+.bits span{display:flex;justify-content:center;align-items:center;height:30px;border-radius:3px;color:#a7b9c9;background:#283540;font: .9rem var(--mono)}.bits .on{color:#08251e;background:var(--water)}.bits .hot{outline:2px solid var(--warm);outline-offset:0}
+.key{display:flex;justify-content:space-between;font: .87rem var(--mono);color:var(--sub);margin:16px 0 8px}.key output{color:var(--ink);font-size:1em}.flow{color:var(--warm);font-family:var(--mono);margin:16px 0}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cols pre{margin:0;font-size:.9rem}.cols b{display:block;margin-bottom:8px}footer{border-top:1px solid var(--rule);padding-top:16px}
+@media(max-width:560px){main{padding:21px 16px 36px}.box{padding:14px 12px}.cols{grid-template-columns:1fr}.bits{gap:2px}.bits span{font-size:0;height:23px;border-radius:1px}
+td,th{padding:10px 4px;font-size:.84rem}th{font-size:.78rem}.note,details{font-size:.9rem}.controls{gap:7px}button{padding:10px 9px;font-size:.86rem}pre{padding:12px;font-size:.82rem}}
+@media print{body,main{background:white;color:black;padding:0}html{--sub:#40515c;--water:#005f53;--warm:#964000;--link:#00548c;--bg:white;--ink:black;--rule:#abb9c3;--card:white;color-scheme:light}section{break-before:auto}.box,table,pre,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}.interactive{display:none}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="mast"><span>Idriç &nbsp; / &nbsp; Compiler review</span><span>13 Dec 2026</span></div>
+<h1>Automotive ECU targets</h1>
+<p><strong>Keep Arm/Thumb in the lead.</strong> All 15 existing integer functions assembled for Cortex-M7 with the same 502 bytes of code and alignment as the original Arm object. The next useful test is to run them from reset and compare the results in memory.</p>
+<p class="note">The four <a href="https://github.com/fuego-ironworks/idric-automotive-ecu">automotive branches</a> contain target notes and manual extractors. None contains an executable Idriç backend. The experiments below used copies of the current sources and archived output. No repository changes.</p>
+</header>
+<section>
+<div class="sup">01 &nbsp; / &nbsp; Instruction selection</div>
+<h2>Use the carry flag to remember a switch reading</h2>
+<p>In August you asked whether the compiler could use single-bit machine state for its own purposes. Take a status word with a switch reading in bit 5. Each time we sample it, keep the last 32 readings in a word, newest at the right.</p>
+<pre>history = (history &lt;&lt; 1) | ((status &gt;&gt; 5) &amp; 1)</pre>
+<p>On Thumb, shifting right six places leaves the original bit 5 in carry. Adding history to itself doubles it, opening a zero at the right. The same addition takes carry as its extra input. The switch reading fills that opening.</p>
+<div class="cols">
+<div><b>Thumb candidate · 6 bytes</b><pre>lsrs r1, r1, #6
+adcs r0, r0
+bx   lr</pre></div>
+<div><b>LLVM 19.1.7 · 10 bytes</b><pre>ubfx  r1, r1, #5, #1
+orr.w r0, r1, r0, lsl #1
+bx    lr</pre></div></div>
+<div class="box interactive" id="demo" hidden>
+<div class="controls"><label for="index">Sample bit <output id="pos">5</output></label><input type="range" min="0" max="31" value="5" id="index" aria-label="Status bit number"></div>
+<div class="key">Status word <output id="shex"></output></div><div class="bits" id="statusRow" aria-hidden="true"></div>
+<div class="key">History before <output id="hhex"></output></div><div class="bits" id="historyRow" aria-hidden="true"></div>
+<div class="flow" id="step"></div>
+<div class="key">History after <output id="ahex" aria-live="polite"></output></div><div class="bits" id="afterRow" aria-hidden="true"></div>
+<p class="note">Green means 1. The outline marks the input bit and its new position. Change the input, then take another sample.</p>
+<div class="controls"><button id="flip">Flip input</button><button id="advance">Take sample</button><button id="reset">Reset</button></div>
+</div>
+<p><strong>TriCore has an even closer match.</strong> Its <a href="https://www.infineon.com/assets/row/public/documents/10/44/infineon-tricore-tc1.8-architecture-volume2-usermanual-en.pdf#page=487">SH.OR.T instruction</a> shifts the history and inserts the OR of two selected bits. Select the same bit twice and the result is that bit. One instruction performs the update, with no flag dependency. This is a reading of the TC1.8 manual, untested on TriCore.</p>
+<p>That gives the compiler a useful rule. Recognize the shift and insertion in ordinary Idriç integer code. Let each backend choose its instructions. On Arm the two instructions must stay together or preserve carry between them. The short version also assumes the source register may be overwritten.</p>
+<details><summary>What I measured across all 32 bit positions</summary>
+<p>For each fixed input position from 0 to 31, I assembled a Thumb function using a shift count one greater than the position. The machine instruction accepts a shift of 32 for bit 31. The source expression still shifts by 31. All 32 candidate functions were 6 bytes including return.</p>
+<p>Compiling each function separately from equivalent integer operations with LLVM 19.1.7, the size-oriented <code>default&lt;Oz&gt;</code> pipeline gave 10 bytes for positions 0–30 and 8 for position 31. When all 32 functions shared one module, LLVM factored out a common ending. Total code was then 200 bytes against 192 for the candidates. The isolated saving should not be multiplied blindly across a program.</p>
+<p>Z3 4.13.3 found no differing result for any pair of 32-bit words in the shift-and-carry arithmetic model at any of the 32 positions. The model compares returned values. It does not execute object bytes or measure latency. Neither version is an Idriç benchmark.</p>
+<p><a href="https://github.com/fuego-ironworks/idric-automotive-ecu/issues/6">Automotive single-bit investigation</a> · <a href="https://github.com/fuego-ironworks/idric-arm-thumb/issues/27">Arm flag lifetime</a> · <a href="https://www.pjrc.com/teensy/DDI0403Ee_arm_v7m_ref_manual.pdf#page=284">Arm LSR</a> · <a href="https://www.pjrc.com/teensy/DDI0403Ee_arm_v7m_ref_manual.pdf#page=188">Arm ADC</a></p>
+</details>
+</section><section>
+<div class="sup">02 &nbsp; / &nbsp; Existing compiler output</div>
+<h2>A test that can pass with a constant answer</h2>
+<p>The <a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/ac981d6a9a61e75ad913768f74353829d0cab2e1/tests/source/WordKernels.idric#L32-L39">two chain functions</a> each return the upper half of an unsigned 64-bit operation. The addition cases both carry. The subtraction cases both borrow. A broken chain could ignore both low inputs and always adjust the high half by one.</p>
+<p>I substituted those two faulty formulas in an independent calculation of the saved test vectors. <strong>All 233 outputs still matched, byte for byte.</strong> The separate carry and borrow tests cover both values. The gap is in passing that bit to its consumer.</p>
+<table class="nums"><thead><tr><th>Case</th><th>Low words</th><th>High words</th><th>Result</th></tr></thead>
+<tbody><tr><td>Add</td><td>0xFFFFFFFE + 1</td><td>5 + 7</td><td>12</td></tr><tr><td>Add</td><td>0xFFFFFFFF + 1</td><td>5 + 7</td><td>13</td></tr>
+<tr><td>Subtract</td><td>0 − 1</td><td>9 − 4</td><td>4</td></tr><tr><td>Subtract</td><td>1 − 1</td><td>9 − 4</td><td>5</td></tr></tbody></table>
+<p class="note">These paired tests hold the upper words fixed. A chain that always adjusts by one fails the first and last rows. The other two rows reject a chain that never adjusts.</p>
+<h3>Where the bytes go</h3>
+<p>The <a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/ac981d6a9a61e75ad913768f74353829d0cab2e1/src/Backend/ARMThumb/Emit.idr#L64-L76">emitter</a> turns the carry into a 32-bit zero or one, stores it, and loads it again. Both functions use a 32-byte stack frame and 14 stack accesses. Their four inputs already arrive in four registers.</p>
+<table class="nums"><thead><tr><th>Function</th><th>Idriç today</th><th>Register only,<br>explicit 0 or 1</th><th>Direct flag</th></tr></thead>
+<tbody><tr><td>Add chain</td><td>58 B</td><td>16 B</td><td>8 B</td></tr><tr><td>Borrow chain</td><td>60 B</td><td>18 B</td><td>8 B</td></tr></tbody></table>
+<p>Most of the saving in these examples comes from keeping values in registers and using shorter instructions. Carry then saves a further 8 or 10 bytes against the particular register-only versions I assembled. An independently optimized LLVM comparison gave 8 and 12 bytes respectively.</p>
+<details><summary>Assembly, arithmetic and test coverage</summary>
+<p>Each pair of low inputs arrives in r0 and r1, high inputs in r2 and r3. Only the high result in r0 is observable. Arm subtraction sets carry when there is <em>no borrow</em>. SBC accounts for this convention.</p>
+<div class="cols"><div><b>Add chain</b><pre>adds  r0, r0, r1
+adc.w r0, r2, r3
+bx    lr</pre></div><div><b>Borrow chain</b><pre>cmp   r0, r1
+sbc.w r0, r2, r3
+bx    lr</pre></div></div>
+<p>The register-only comparisons preserve the explicit zero or one in a register.</p>
+<div class="cols"><pre>adds  r0, r0, r1
+movw  r0, #0
+adc.w r0, r0, r0
+adds  r2, r2, r3
+adds  r0, r2, r0
+bx    lr</pre><pre>cmp   r0, r1
+movw  r0, #0
+sbc.w r0, r0, r0
+rsbs  r0, r0, #0
+subs  r2, r2, r3
+subs  r0, r2, r0
+bx    lr</pre></div>
+<p>I compared the arithmetic of the two direct versions with the upper 32 bits of full 64-bit addition and subtraction using Z3. Both counterexample searches returned unsatisfiable. The existing deliberate carry fault changes a shared instruction used by the standalone carry function. It can trigger failure before testing a chain.</p>
+<p><a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/ac981d6a9a61e75ad913768f74353829d0cab2e1/examples/autogenerated/mul-word-kernels/Oracle.idr#L33-L47">Existing vectors</a> · <a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/ac981d6a9a61e75ad913768f74353829d0cab2e1/examples/autogenerated/mul-word-kernels/Run.idr#L58-L94">Fault injection</a> · <a href="https://www.pjrc.com/teensy/DDI0403Ee_arm_v7m_ref_manual.pdf#page=347">Arm SBC</a></p>
+</details>
+</section>
+<section>
+<div class="sup">03 &nbsp; / &nbsp; Reuse on Cortex-M7</div>
+<h2>What the identical bytes establish</h2>
+<p>The native backend lives on <a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/ac981d6a9a61e75ad913768f74353829d0cab2e1/README.md">native-arm</a>. The same repository’s <a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/6ecf378dd3e8dac59091ce8d7f3c3f315f43e4a5/README.md">main branch</a> builds Android DEX. The <a href="https://github.com/fuego-ironworks/idric-automotive-ecu/blob/ae8bd1817a34397ba992739a1aec0a31bc44cf89/README.md">automotive roadmap</a> still points to the repository landing page.</p>
+<p>I used the compiler-generated assembly from the October 19 Michigan-time <a href="https://github.com/fuego-ironworks/idric-arm-thumb/actions/runs/39363661814">native verification run</a>. I changed the two processor and floating-point directives to Cortex-M7 and FPv5 single precision, then reassembled the file for bare metal. All 15 integer function sizes, offsets and the full <code>.text</code> section matched. The object attributes changed from application to microcontroller profile.</p>
+<p><strong>The first missing result is a reset-to-RAM test.</strong> Start on the <a href="https://www.qemu.org/docs/master/system/arm/mps2.html">MPS2 AN500 Cortex-M7 model</a>. A small assembly harness can initialize the stack, call the generated functions and store the answers in RAM. Pre-fill the output with a different value and require a fresh completion count. Run again with the two faulty chain formulas and require failures.</p>
+<p>The wrapper would own the calls and branches. The compiler’s <a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/ac981d6a9a61e75ad913768f74353829d0cab2e1/tests/branching/README.md">ten dispatch tests</a> still expect rejection during translation. Move a small conditional into Idriç and prove both outcomes before claiming generated control flow. Separately, the <a href="https://www.nxp.com/docs/en/application-note/AN14893.pdf#page=8">S32K3 startup sequence</a> includes its own boot header and memory initialization. A generic M7 run leaves those open.</p>
+<details><summary>Exact evidence and limits</summary>
+<p>The original archive contains 932 matching result bytes for 233 word cases from Linux user-mode QEMU, plus 524,800 matching product-test bytes. I checked both against the saved expected files. I used the saved assembly and object without rebuilding Idriç. The new comparison used LLVM 19.1.7 for <code>thumbv7em-none-eabi</code>. Neither integer object has relocations. Floating-point operations, interrupt behavior, physical execution and timing were outside the comparison.</p>
+<p><a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/ac981d6a9a61e75ad913768f74353829d0cab2e1/src/Backend/ARMThumb/Emit.idr#L239-L251">Original directives</a> · <a href="https://github.com/fuego-ironworks/idric-arm-thumb/blob/ac981d6a9a61e75ad913768f74353829d0cab2e1/dependencies.lock">Pinned dependencies</a> · <a href="https://www.nxp.com/docs/en/data-sheet/S32K3xx.pdf?pspll=1#page=1">S32K3 data sheet</a></p>
+<p>Native revision</p><p class="hash">ac981d6a9a61e75ad913768f74353829d0cab2e1</p>
+<p>SHA-256 of the archive, artifact 12239465600</p><p class="hash">415711d4a3eaaa992c4a69232cff52b254ef5b8d326c65314f25f740af4ed53e</p>
+<p>SHA-256 of the 502-byte code section in both objects</p><p class="hash">7e2302ca623da47da369cffccae4b284445e4467733d649960c422c6bd24018f</p>
+</details></section><section>
+<div class="sup">04 &nbsp; / &nbsp; Architecture inventories</div>
+<h2>Every extractor accepted an incomplete manual</h2>
+<p>You asked for every instruction on every branch, even where Idriç emits very few. The <a href="https://github.com/fuego-ironworks/idric-automotive-ecu/blob/ae8bd1817a34397ba992739a1aec0a31bc44cf89/INVENTORY.md">written requirement</a> preserves that distinction. Each architecture branch contains a README, two notes and one extractor. None includes the resulting inventory or a table of emitted instructions.</p>
+<p>I ran the four unmodified extractors on deliberately incomplete one-page PDFs. Each exited successfully. These tests show which omissions can escape detection. They do not establish which rows, if any, are missing from an extraction of a real manual.</p>
+<table><thead><tr><th>Extractor</th><th>Accepted input or result</th></tr></thead>
+<tbody><tr><td><a href="https://github.com/fuego-ironworks/idric-automotive-ecu/blob/f839aae5c0bb087f70a9d8c226b63c96183f644b/tools/extract-armv7m-instructions.py#L75-L96">Cortex-M7</a></td><td>One numbered instruction plus three system headings. The script infers the last number from what it finds. The <a href="https://www.pjrc.com/teensy/DDI0403Ee_arm_v7m_ref_manual.pdf#page=506">pinned manual</a> ends at A7.7.263, YIELD.</td></tr>
+<tr><td><a href="https://github.com/fuego-ironworks/idric-automotive-ecu/blob/b6496753d10e980f6b0add9b002a90a1a06b4970/tools/extract-rh850-manual.py">RH850</a></td><td>ADD was indexed. SUB disappeared when its contents entry lacked dots before the page number, even with a matching body heading.</td></tr>
+<tr><td><a href="https://github.com/fuego-ironworks/idric-automotive-ecu/blob/1810fdeeee7a5a98502f785e9b78a4187f56f54d/tools/extract-manual-instructions.py">TriCore</a></td><td>Both contents and body jumped from 3.1.1 to 3.1.3. Matching omissions passed the equality check.</td></tr>
+<tr><td><a href="https://github.com/fuego-ironworks/idric-automotive-ecu/blob/1ea9cbe5cd61fe842ce71a042b002b4ead5eb5d1/tools/extract-e200z7-instructions.py">Power e200z7</a></td><td>The script declared all four sections complete with just one mnemonic in each.</td></tr></tbody></table>
+<p>Pin each manual revision and digest, then check a separately reviewed list of section numbers and titles. For <a href="https://www.infineon.com/assets/row/public/documents/10/44/infineon-tricore-tc1.8-architecture-volume2-usermanual-en.pdf#page=13">TriCore TC1.8</a>, the four groups end at 342, 25, 27 and 8. That gives 402 description headings to check before distinguishing encodings, aliases and optional features.</p>
+<details><summary>Reduced test inputs</summary>
+<p>Each block represents one synthetic PDF page. I ran the scripts with their usual PDF conversion, using Poppler 25.03.0. The Power test used three separate PDFs. Each script link above pins the tested revision.</p>
+<b>Arm</b><pre>A7.7.1 ADC
+B5.2.1 CPS
+B5.2.2 MRS
+B5.2.3 MSR</pre>
+<p>A second Arm case reproduced a boundary error. The extractor assigned a floating-point annotation to YIELD from the following chapter. The last block should stop at Part B.</p>
+<pre>A7.7.1 ADC (immediate)
+A7.7.2 YIELD
+Part B
+System Level Architecture
+Chapter B1
+Floating-point support
+Chapter B5
+B5.2.1 CPS
+B5.2.2 MRS
+B5.2.3 MSR</pre>
+<b>RH850</b><pre>2.2.3 Basic Instruction Set ........ 3
+2.2.3.1 ADD ........ 3
+2.2.3.2 SUB 4
+2.2.3.1 ADD
+2.2.3.2 SUB</pre>
+<b>TriCore</b><pre>3.1.1 ABS ........ 3
+3.1.3 ADD ........ 4
+3.1.1 ABS
+3.1.3 ADD</pre>
+<b>Power e200z7</b><pre>Table 4-4. Instruction Timing by Mnemonic
+add
+4.8 Operand Placement on Performance
+Chapter 5 Embedded Floating-Point Unit
+efsadd
+Chapter 6 Signal Processing Extension</pre>
+<pre>B.1 VLE Instruction Set Sorted by Mnemonic
+se_add
+Index</pre>
+<pre>B.1 Instructions (Binary) by Mnemonic
+evaddw
+Index</pre>
+</details>
+</section>
+<section>
+<div class="sup">05 &nbsp; / &nbsp; Other processors</div>
+<h2>Which target earns a second implementation?</h2>
+<p><strong>RH850 still has the clearest first test.</strong> <a href="https://nuttx.apache.org/docs/latest/platforms/rh850/u2c/boards/qemu-rh850-u2c/index.html">Apache NuttX</a> documents a U2C8 simulator with a guest-controlled pass or fail exit. There is a concrete gap in the research. The <a href="https://www.renesas.com/en/products/rh850-u2c">U2C processor is G4KH</a>. The <a href="https://github.com/fuego-ironworks/idric-automotive-ecu/blob/b6496753d10e980f6b0add9b002a90a1a06b4970/INSTRUCTIONS.md#L3-L14">five profiles listed in the branch</a> include G3KH and G4MH but omit G4KH. Pin the correct core before trusting instruction coverage.</p>
+<p><strong>Revisit TriCore feasibility.</strong> <a href="https://docs.zephyrproject.org/latest/boards/qemu/tricore/doc/index.html">Zephyr documents a TC4Dx model for TC1.8P</a> using a separate QEMU fork. The switch-history example gives a specific instruction to test against a plain shift-and-mask result. Keep <a href="https://github.com/fuego-ironworks/idric-automotive-ecu/issues/5">the existing promotion rule</a> until a repeatable run includes Idriç output.</p>
+<p><strong>Leave <a href="https://github.com/fuego-ironworks/idric-automotive-ecu/blob/1ea9cbe5cd61fe842ce71a042b002b4ead5eb5d1/TARGET.md">e200z7</a> for later.</strong> Its variable-length instruction mode deserves its own check. A <a href="https://www.nxp.com/docs/en/reference-manual/VLEPEM.pdf#page=61">rotate-and-insert instruction</a> is worth comparing on the same example once the target can run it.</p>
+<p class="note">I reviewed the non-Arm execution paths in documentation. I did not run those emulators or use vehicle hardware.</p>
+</section>
+<footer>Reviewed 13 December 2026 · <a href="https://github.com/fuego-ironworks/idric-automotive-ecu/issues/1">Original roadmap</a> · <a href="https://github.com/fuego-ironworks/idric-automotive-ecu/issues/2">S32K3 milestone</a> · <a href="https://github.com/walnut-burgundy/computer-science/issues/39">Single-bit state</a></footer>
+</main>
+<script>
+(function(){
+const el=id=>document.getElementById(id);
+let h=0x90a63c95,s=0xa45a192b;
+const hex=n=>'0x'+(n>>>0).toString(16).toUpperCase().padStart(8,'0');
+function bits(id,n,hi){
+ const box=el(id);box.textContent='';
+ for(let i=31;i>=0;i--){
+  const bit=(n>>>i)&1, b=document.createElement('span');
+  b.textContent=bit;b.className=(bit?'on ':'')+(hi===i?'hot':'');b.title='Bit '+i+' = '+bit;box.appendChild(b);
+ }
+}
+function draw(){
+ const k=Number(el('index').value),bit=(s>>>k)&1,a=((h<<1)|bit)>>>0;
+ el('pos').textContent=k;el('shex').textContent=hex(s);el('hhex').textContent=hex(h);el('ahex').textContent=hex(a);
+ bits('statusRow',s,k);bits('historyRow',h,-1);bits('afterRow',a,0);
+ el('step').textContent='LSRS #'+(k+1)+'   →   carry '+bit+'   →   2 × history + '+bit;
+ return a;
+}
+el('index').oninput=draw;
+el('flip').onclick=()=>{s=(s^(1<<Number(el('index').value)))>>>0;draw()};
+el('advance').onclick=()=>{h=draw();draw()};
+el('reset').onclick=()=>{h=0x90a63c95;s=0xa45a192b;el('index').value=5;draw()};
+draw();el('demo').hidden=false;
+})();
+</script>
+</body></html>
